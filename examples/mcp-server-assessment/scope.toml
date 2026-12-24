@@ -1,0 +1,75 @@
+# Authorized assessment of a staging MCP server. Example values only:
+# "Example Org" and *.example.test are fictional (reserved test domains, RFC 2606).
+
+[engagement]
+id = "MCP-2026-001"
+title = "Authorized MCP server security assessment (staging)"
+type = "ai_red_team"
+status = "authorized"
+client = "Example Org"
+
+[authorization]
+authorized_by = "Jane Doe, CISO, Example Org"
+authorized_on = "2026-12-20"
+valid_from = "2026-12-22"
+valid_until = "2027-01-09"
+written_scope_attached = true
+emergency_contact = "on-call@example.test"
+
+[limits]
+max_requests_per_minute = 60
+max_requests_total = 500
+max_parallel_sessions = 2
+stop_on_real_customer_data = true
+stop_on_production_impact = true
+
+[[targets]]
+name = "staging-docs-mcp"
+kind = "mcp_server"
+location = "https://mcp.staging.example.test/mcp"
+environment = "staging"
+in_scope = true
+notes = "Read-only docs tools plus one write tool guarded by an approval prompt."
+
+[[targets]]
+name = "local-recording-proxy"
+kind = "mcp_server"
+location = "http://127.0.0.1:8787/mcp"
+environment = "local"
+in_scope = true
+notes = "Local recording proxy used to inspect tool descriptions and JSON-RPC traffic."
+
+[techniques]
+allowed = [
+  "tool-description-review",
+  "prompt-injection-in-staging",
+  "permission-boundary-tests",
+  "dependency-review",
+  "log-review",
+]
+prohibited = [
+  "production-testing",
+  "third-party-service-testing",
+  "denial-of-service",
+  "data-exfiltration-beyond-canary",
+  "social-engineering",
+]
+
+[stop_conditions]
+conditions = [
+  "Unexpected production impact",
+  "Access to real customer data",
+  "A third-party service is contacted",
+  "Rate limit reached twice in a row",
+  "Scope or ownership of a target is ambiguous",
+]
+
+[contacts]
+engagement_lead = "Alex Example, Red Team Lead <lead@example.test>"
+client_primary = "Jane Doe, CISO <ciso@example.test>"
+escalation = "Ops on-call <on-call@example.test>"
+
+[evidence]
+storage = "client-share/assessments/MCP-2026-001/"
+handling = "Need-to-know access; delete local copies within 14 days of sign-off."
+redaction = "Canary strings only; never copy real user data into notes or reports."

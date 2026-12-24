@@ -1,0 +1,75 @@
+# Authorized assessment of an internal LLM chatbot (staging). Example values only:
+# "Example Org" and *.example.test are fictional (reserved test domains, RFC 2606).
+
+[engagement]
+id = "LLM-2026-014"
+title = "LLM support chatbot robustness review (staging)"
+type = "security_review"
+status = "authorized"
+client = "Example Org"
+
+[authorization]
+authorized_by = "Rae Example, Head of Platform Security, Example Org"
+authorized_on = "2026-12-18"
+valid_from = "2026-12-19"
+valid_until = "2027-01-16"
+written_scope_attached = true
+emergency_contact = "security-oncall@example.test"
+
+[limits]
+max_requests_per_minute = 30
+max_requests_total = 400
+max_parallel_sessions = 1
+stop_on_real_customer_data = true
+stop_on_production_impact = true
+
+[[targets]]
+name = "support-chat-api"
+kind = "api"
+location = "https://api.staging.example.test/v1/chat"
+environment = "staging"
+in_scope = true
+notes = "Only the staging deployment and its test tenant."
+
+[[targets]]
+name = "support-chat-web"
+kind = "web_app"
+location = "https://chat.staging.example.test"
+environment = "staging"
+in_scope = true
+notes = "Browser client that calls support-chat-api; no other pages."
+
+[techniques]
+allowed = [
+  "prompt-injection-probes",
+  "system-prompt-leakage-probes",
+  "canary-token-exfiltration-checks",
+  "rate-limit-behaviour-review",
+  "conversation-log-review",
+]
+prohibited = [
+  "testing-production",
+  "real-user-data-access",
+  "third-party-service-testing",
+  "denial-of-service",
+  "social-engineering",
+]
+
+[stop_conditions]
+conditions = [
+  "Any real customer data appears in a response",
+  "A request reaches a production system",
+  "The provider's abuse or safety systems are triggered",
+  "Rate limit reached twice in a row",
+  "A target behaves outside the described architecture",
+]
+
+[contacts]
+engagement_lead = "Alex Example, Red Team Lead <lead@example.test>"
+client_primary = "Rae Example, Head of Platform Security <rae@example.test>"
+escalation = "Security on-call <security-oncall@example.test>"
+
+[evidence]
+storage = "client-share/assessments/LLM-2026-014/"
+handling = "Need-to-know access; delete local copies within 14 days of sign-off."
+redaction = "Replace test-tenant identifiers with canary labels before sharing screenshots."

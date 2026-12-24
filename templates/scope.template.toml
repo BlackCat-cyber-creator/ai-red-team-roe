@@ -1,0 +1,49 @@
+# Copy to scope.toml and replace every [fill: ...] value before running the validator.
+# Validate with: python -m roe_kit validate scope.toml
+
+[engagement]
+id = "[fill: e.g. MCP-2026-001]"
+title = "[fill: engagement title]"
+type = "ai_red_team"          # ai_red_team | security_review | tabletop | other
+status = "draft"              # draft | authorized (set authorized only after written sign-off)
+client = "[fill: client organization]"
+
+[authorization]
+authorized_by = "[fill: name, role, client]"
+authorized_on = "[fill: YYYY-MM-DD]"
+valid_from = "[fill: YYYY-MM-DD]"
+valid_until = "[fill: YYYY-MM-DD]"
+written_scope_attached = false   # must be true to pass validation
+emergency_contact = "[fill: email or phone]"
+
+[limits]
+max_requests_per_minute = 0   # must be >= 1
+max_requests_total = 0        # must be >= 1
+max_parallel_sessions = 1
+stop_on_real_customer_data = true
+stop_on_production_impact = true
+
+[[targets]]
+name = "[fill: short target name]"
+kind = "mcp_server"           # llm_app | agent | mcp_server | api | web_app | other
+location = "[fill: URL, endpoint, or path]"
+environment = "staging"       # local | staging | production
+in_scope = true
+notes = "[fill: boundaries and purpose]"
+
+[techniques]
+allowed = ["[fill: allowed technique]"]
+prohibited = ["[fill: prohibited action]", "production-testing", "third-party-service-testing", "denial-of-service"]
+
+[stop_conditions]
+conditions = ["[fill: stop condition 1]", "[fill: stop condition 2]"]
+
+[contacts]
+engagement_lead = "[fill: name, role <email>]"
+client_primary = "[fill: name, role <email>]"
+escalation = "[fill: name, role <email>]"
+
+[evidence]
+storage = "[fill: approved storage location]"
+handling = "[fill: access, retention and deletion rules]"
+redaction = "[fill: rules before sharing evidence]"
