@@ -1,10 +1,14 @@
 # ai-red-team-roe
 
+[![ci](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/actions/workflows/ci.yml/badge.svg)](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/actions/workflows/ci.yml)
+
 Rules of engagement and scope templates for authorized AI red team engagements — LLM apps, agents and MCP servers — with a standard-library Python validator, Markdown ROE renderer and preflight checklist.
 
 Most AI red team engagements start from a chat message and a copied checklist. This repository gives you a concrete starting point: a fill-in ROE document, a machine-readable `scope.toml` format, two worked examples, and a small CLI to check a scope before testing starts and render the summary a client signs.
 
 > **Scope of this kit:** it helps you write, check and render authorization documents. It does not run tests against any target, does not grant authorization, and is not legal advice. Written permission from the system owner is always required.
+
+![roe-kit terminal demo: validate --today and checklist on the MCP server assessment example](assets/demo.svg)
 
 ## Quickstart
 
@@ -77,6 +81,7 @@ FAIL templates/scope.template.toml — 8 error(s), 0 warning(s)
 | `templates/ROE.md` | Fill-in Rules of Engagement document for the signed engagement record |
 | `templates/scope.template.toml` | Commented skeleton for a new `scope.toml` |
 | `tests/` | 35 deterministic `unittest` tests (no network, no clock dependence) |
+| `assets/demo.svg` | Terminal demo used at the top of this README (captured output) |
 | `.github/workflows/ci.yml` | Runs the tests and example checks on Python 3.11, 3.12 and 3.13 |
 
 ## Scope file format
