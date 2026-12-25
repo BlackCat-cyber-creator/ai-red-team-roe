@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import sys
 from typing import Sequence
 
 from . import __version__
-from .core import ScopeError, build_checklist, load_scope, render_roe, validate_scope
+from .core import DATE_RE, ScopeError, build_checklist, load_scope, render_roe, validate_scope
 
 
 def _load(path: str):
@@ -30,6 +31,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_validate = sub.add_parser("validate", help="check a scope file for completeness and consistency")
     p_validate.add_argument("path")
     p_validate.add_argument("--json", action="store_true", help="print the result as JSON")
+    p_validate.add_argument(
+        "--today",
+        nargs="?",
+        const=dt.date.today().isoformat(),
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="also check the authorization window against this date (default when given without a value: today)",
+    )
 
     p_render = sub.add_parser("render", help="render a Markdown ROE summary from a scope file")
     p_render.add_argument("path")
@@ -44,7 +53,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 2
 
     if args.command == "validate":
-        result = validate_scope(data)
+        check_date: dt.date | None = None
+        if args.today is not None:
+            raw_today = args.today.strip()
+            if not DATE_RE.match(raw_today):
+                print("ERROR: --today must be a YYYY-MM-DD date", file=sys.stderr)
+                return 2
+            try:
+                check_date = dt.date.fromisoformat(raw_today)
+            except ValueError:
+                print("ERROR: --today must be a YYYY-MM-DD date", file=sys.stderr)
+                return 2
+        result = validate_scope(data, today=check_date)
         if args.json:
             print(json.dumps(result, indent=2))
         else:

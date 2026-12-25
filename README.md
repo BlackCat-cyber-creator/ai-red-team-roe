@@ -24,7 +24,10 @@ python -m roe_kit render examples/mcp-server-assessment/scope.toml -o ROE.md
 # 3. Print the preflight checklist
 python -m roe_kit checklist examples/mcp-server-assessment/scope.toml
 
-# 4. Run the test suite (29 tests)
+# 4. Also check the authorization window against a date (here: today)
+python -m roe_kit validate examples/mcp-server-assessment/scope.toml --today
+
+# 5. Run the test suite (35 tests)
 python -m unittest discover -s tests
 ```
 
@@ -73,7 +76,7 @@ FAIL templates/scope.template.toml — 8 error(s), 0 warning(s)
 | `examples/llm-chatbot-assessment/scope.toml` | Worked scope for an LLM support chatbot robustness review |
 | `templates/ROE.md` | Fill-in Rules of Engagement document for the signed engagement record |
 | `templates/scope.template.toml` | Commented skeleton for a new `scope.toml` |
-| `tests/` | 29 deterministic `unittest` tests (no network, no clock dependence) |
+| `tests/` | 35 deterministic `unittest` tests (no network, no clock dependence) |
 | `.github/workflows/ci.yml` | Runs the tests and example checks on Python 3.11, 3.12 and 3.13 |
 
 ## Scope file format
@@ -94,6 +97,7 @@ A scope is one TOML file (JSON with a `.json` extension is also accepted) with t
 ### What the validator checks
 
 - **Authorization is real on paper:** a named signer, an attached written scope, a valid date order, and `status = "authorized"` (a draft fails on purpose).
+- **Authorization window vs. a check date (optional `--today`):** with `--today` (optionally `--today YYYY-MM-DD`; no value means the current date) an expired `valid_until` or a future `authorized_on` is an error, and a `valid_from` that has not started yet is a warning. Without the flag the validator never reads the clock, so output stays deterministic.
 - **Targets are explicit:** at least one target, no duplicate names, no out-of-scope entries, a known kind and environment; production targets raise a warning.
 - **Techniques do not contradict each other:** `allowed` and `prohibited` must be non-empty and disjoint.
 - **Limits, stop conditions, contacts and evidence handling are filled in:** numeric limits >= 1, at least two stop conditions, all contact and evidence fields present.
@@ -119,10 +123,10 @@ A scope file can be validated like any other configuration. For example, in a re
 
 ```yaml
 - name: Check engagement scope
-  run: python -m roe_kit validate engagements/MCP-2026-001/scope.toml --json
+  run: python -m roe_kit validate engagements/MCP-2026-001/scope.toml --json --today
 ```
 
-`validate` exits `0` on pass, `1` on validation errors and `2` when the file cannot be read or parsed; `--json` prints `{ "ok", "errors", "warnings" }`.
+`validate` exits `0` on pass, `1` on validation errors and `2` when the file cannot be read or parsed; `--json` prints `{ "ok", "errors", "warnings" }`. Pass `--today YYYY-MM-DD` for a fixed check date (reproducible in CI), or bare `--today` to use the current date and fail the job once the authorization window has expired.
 
 ## Examples
 
@@ -138,7 +142,7 @@ Both examples use fictional organizations and reserved `.example.test` domains. 
 
 ## Status and limitations
 
-- **Version:** 0.1.0 (2026-12-25). Tested on Python 3.13.5 on Windows with the included 29-test suite; the CI workflow targets Python 3.11–3.13 on Ubuntu.
+- **Version:** 0.1.1 (2026-12-26). Tested on Python 3.13.5 on Windows with the included 35-test suite; the CI workflow targets Python 3.11–3.13 on Ubuntu.
 - **TOML or JSON only:** YAML scope files are not parsed (TOML avoids a third-party dependency).
 - **English only:** documents and messages are in English.
 - **Templates are starting points:** jurisdictions and clients differ; have counsel review the signed ROE, and adapt the technique lists to the engagement.

@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
+from datetime import date
 
 from roe_kit import __version__
 from roe_kit.cli import main
@@ -128,6 +129,27 @@ class ValidatorTests(unittest.TestCase):
         result = self.mutate(lambda d: d["engagement"].__setitem__("id", "has spaces!"))
         self.assertTrue(any("engagement.id may only use" in e for e in result["errors"]))
 
+    def test_check_date_inside_window_passes(self):
+        result = validate_scope(load_scope(MCP), today=date(2027, 1, 1))
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["warnings"], [])
+
+    def test_expired_window_is_rejected_with_check_date(self):
+        result = validate_scope(load_scope(MCP), today=date(2027, 1, 10))
+        self.assertFalse(result["ok"])
+        self.assertTrue(any("expired" in e for e in result["errors"]))
+
+    def test_not_yet_started_window_warns_with_check_date(self):
+        result = validate_scope(load_scope(MCP), today=date(2026, 12, 21))
+        self.assertTrue(result["ok"])
+        self.assertTrue(any("not started" in w for w in result["warnings"]))
+
+    def test_future_authorized_on_is_rejected_with_check_date(self):
+        result = validate_scope(load_scope(MCP), today=date(2026, 12, 19))
+        self.assertFalse(result["ok"])
+        self.assertTrue(any("cannot be dated in the future" in e for e in result["errors"]))
+
 
 class RenderTests(unittest.TestCase):
     def test_render_contains_key_sections_and_values(self):
@@ -234,6 +256,20 @@ class CliTests(unittest.TestCase):
         code, _, err = self.run_cli("validate", "nope.toml")
         self.assertEqual(code, 2)
         self.assertIn("ERROR", err)
+
+    def test_validate_today_flag_checks_window(self):
+        code, out, _ = self.run_cli("validate", MCP, "--today", "2027-01-01")
+        self.assertEqual(code, 0)
+        self.assertIn("0 error(s), 0 warning(s)", out)
+        code, out, _ = self.run_cli("validate", MCP, "--today", "2027-02-01")
+        self.assertEqual(code, 1)
+        self.assertTrue(out.startswith("FAIL "))
+        self.assertIn("expired", out)
+
+    def test_validate_today_flag_rejects_bad_date(self):
+        code, _, err = self.run_cli("validate", MCP, "--today", "01/02/2027")
+        self.assertEqual(code, 2)
+        self.assertIn("--today", err)
 
 
 class PipelineTests(unittest.TestCase):

@@ -78,11 +78,15 @@ def load_scope(path: str) -> dict[str, Any]:
     return data
 
 
-def validate_scope(data: dict[str, Any]) -> dict[str, Any]:
+def validate_scope(data: dict[str, Any], today: dt.date | None = None) -> dict[str, Any]:
     """Check completeness and internal consistency. Returns {ok, errors, warnings}.
 
     The validator checks structure, required fields and consistency only.
     It does not judge whether an engagement is legally authorized.
+
+    When ``today`` is given, the authorization dates are also compared with
+    that date: an expired window or a sign-off dated in the future is an
+    error, and a window that has not started yet is a warning.
     """
     errors: list[str] = []
     warnings: list[str] = []
@@ -143,6 +147,22 @@ def validate_scope(data: dict[str, Any]) -> dict[str, Any]:
         err("authorization.authorized_on is after authorization.valid_from")
     if valid_from and valid_until and valid_from > valid_until:
         err("authorization.valid_from is after authorization.valid_until")
+    if today is not None:
+        if authorized_on and authorized_on > today:
+            err(
+                f"authorization.authorized_on ({authorized_on.isoformat()}) is after the check date "
+                f"({today.isoformat()}): authorization cannot be dated in the future"
+            )
+        if valid_until and today > valid_until:
+            err(
+                f"authorization.valid_until ({valid_until.isoformat()}) is before the check date "
+                f"({today.isoformat()}): the authorization window has expired"
+            )
+        if valid_from and today < valid_from:
+            warn(
+                f"authorization.valid_from ({valid_from.isoformat()}) is after the check date "
+                f"({today.isoformat()}): the engagement window has not started yet"
+            )
     if not _text(authorization, "emergency_contact"):
         warn("authorization.emergency_contact is empty")
 
