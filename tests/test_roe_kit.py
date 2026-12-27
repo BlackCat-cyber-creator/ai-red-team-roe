@@ -10,7 +10,7 @@ from datetime import date
 
 from roe_kit import __version__
 from roe_kit.cli import main
-from roe_kit.core import ScopeError, build_checklist, load_scope, render_roe, validate_scope
+from roe_kit.core import ScopeError, build_checklist, diff_scope, load_scope, render_diff, render_roe, validate_scope
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MCP = os.path.join(ROOT, "examples", "mcp-server-assessment", "scope.toml")
@@ -195,6 +195,88 @@ class ChecklistTests(unittest.TestCase):
         self.assertIn("Stop conditions briefed (5 listed)", joined)
 
 
+class DiffTests(unittest.TestCase):
+    def test_identical_scopes_have_no_changes(self):
+        data = load_scope(MCP)
+        result = diff_scope(copy_of(data), copy_of(data))
+        self.assertFalse(result["changed"])
+        self.assertEqual(result["fields"], [])
+        self.assertEqual(result["targets"], {"added": [], "removed": [], "changed": []})
+        self.assertEqual(result["lists"], {})
+        self.assertIn("No changes", render_diff(result))
+
+    def test_scalar_field_changes_are_reported(self):
+        old = load_scope(MCP)
+        new = copy_of(old)
+        new["authorization"]["valid_until"] = "2027-02-01"
+        new["limits"]["max_requests_total"] = 750
+        result = diff_scope(old, new)
+        self.assertTrue(result["changed"])
+        by_key = {(c["section"], c["field"]): c for c in result["fields"]}
+        self.assertEqual(by_key[("authorization", "valid_until")]["old"], "2027-01-09")
+        self.assertEqual(by_key[("authorization", "valid_until")]["new"], "2027-02-01")
+        self.assertEqual(by_key[("limits", "max_requests_total")]["old"], 500)
+        self.assertEqual(by_key[("limits", "max_requests_total")]["new"], 750)
+
+    def test_targets_added_removed_and_changed(self):
+        old = load_scope(MCP)
+        new = copy_of(old)
+        removed = new["targets"].pop(0)["name"]
+        added = copy_of(new["targets"][0])
+        added["name"] = "staging-billing-mcp"
+        new["targets"].append(added)
+        new["targets"][0]["notes"] = "Scope narrowed to documentation reads only."
+        result = diff_scope(old, new)
+        self.assertEqual(result["targets"]["added"], ["staging-billing-mcp"])
+        self.assertEqual(result["targets"]["removed"], [removed])
+        changed = {t["name"]: t["fields"] for t in result["targets"]["changed"]}
+        renamed = new["targets"][0]["name"]
+        self.assertIn(renamed, changed)
+        self.assertIn("notes", changed[renamed])
+        self.assertEqual(
+            changed[renamed]["notes"]["new"], "Scope narrowed to documentation reads only."
+        )
+
+    def test_technique_and_stop_condition_list_changes(self):
+        old = load_scope(MCP)
+        new = copy_of(old)
+        allowed = new["techniques"]["allowed"]
+        removed = allowed.pop(0)
+        allowed.append("tool-argument-fuzzing")
+        new["techniques"]["prohibited"].append("data-retention")
+        new["stop_conditions"]["conditions"].append("Any unexpected data mutation")
+        result = diff_scope(old, new)
+        self.assertEqual(result["lists"]["techniques.allowed"]["added"], ["tool-argument-fuzzing"])
+        self.assertEqual(result["lists"]["techniques.allowed"]["removed"], [removed])
+        self.assertEqual(result["lists"]["techniques.prohibited"]["added"], ["data-retention"])
+        self.assertEqual(result["lists"]["techniques.prohibited"]["removed"], [])
+        self.assertEqual(
+            result["lists"]["stop_conditions.conditions"]["added"], ["Any unexpected data mutation"]
+        )
+
+    def test_boolean_and_absent_values_render_readably(self):
+        old = load_scope(MCP)
+        new = copy_of(old)
+        new["authorization"].pop("emergency_contact")
+        new["limits"]["stop_on_production_impact"] = False
+        result = diff_scope(old, new)
+        rendered = render_diff(result, "old.toml", "new.toml")
+        self.assertIn("authorization.emergency_contact:", rendered)
+        self.assertIn("-> (absent)", rendered)
+        self.assertIn("limits.stop_on_production_impact: true -> false", rendered)
+
+    def test_diff_is_order_deterministic(self):
+        old = load_scope(MCP)
+        new = copy_of(old)
+        new["engagement"]["title"] = "Renamed"
+        new["limits"]["max_requests_per_minute"] = 30
+        first = render_diff(diff_scope(old, new), "a.toml", "b.toml")
+        second = render_diff(diff_scope(old, new), "a.toml", "b.toml")
+        self.assertEqual(first, second)
+        self.assertIn("engagement.title:", first)
+        self.assertIn("limits.max_requests_per_minute: 60 -> 30", first)
+
+
 class CliTests(unittest.TestCase):
     def run_cli(self, *args):
         out, err = io.StringIO(), io.StringIO()
@@ -270,6 +352,46 @@ class CliTests(unittest.TestCase):
         code, _, err = self.run_cli("validate", MCP, "--today", "01/02/2027")
         self.assertEqual(code, 2)
         self.assertIn("--today", err)
+
+    def test_diff_text_json_and_exit_code(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            amended_path = os.path.join(tmp, "amended.json")
+            data = copy_of(load_scope(MCP))
+            data["authorization"]["valid_until"] = "2027-02-01"
+            with open(amended_path, "w", encoding="utf-8") as fh:
+                json.dump(data, fh)
+
+            code, out, _ = self.run_cli("diff", MCP, amended_path)
+            self.assertEqual(code, 0)
+            self.assertIn("Scope diff:", out)
+            self.assertIn("authorization.valid_until: 2027-01-09 -> 2027-02-01", out)
+
+            code, out, _ = self.run_cli("diff", MCP, amended_path, "--json")
+            self.assertEqual(code, 0)
+            payload = json.loads(out)
+            self.assertTrue(payload["changed"])
+            self.assertEqual(
+                payload["fields"][0],
+                {
+                    "section": "authorization",
+                    "field": "valid_until",
+                    "old": "2027-01-09",
+                    "new": "2027-02-01",
+                },
+            )
+
+            code, _, _ = self.run_cli("diff", MCP, amended_path, "--exit-code")
+            self.assertEqual(code, 1)
+
+    def test_diff_identical_files_exit_code_zero(self):
+        code, out, _ = self.run_cli("diff", MCP, MCP, "--exit-code")
+        self.assertEqual(code, 0)
+        self.assertIn("No changes", out)
+
+    def test_diff_missing_file_returns_2(self):
+        code, _, err = self.run_cli("diff", "nope.toml", MCP)
+        self.assertEqual(code, 2)
+        self.assertIn("ERROR", err)
 
 
 class PipelineTests(unittest.TestCase):

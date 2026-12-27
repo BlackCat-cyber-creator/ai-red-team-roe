@@ -2,9 +2,9 @@
 
 [![ci](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/actions/workflows/ci.yml/badge.svg)](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/actions/workflows/ci.yml)
 
-Rules of engagement and scope templates for authorized AI red team engagements — LLM apps, agents and MCP servers — with a standard-library Python validator, Markdown ROE renderer and preflight checklist.
+Rules of engagement and scope templates for authorized AI red team engagements — LLM apps, agents and MCP servers — with a standard-library Python validator, Markdown ROE renderer, preflight checklist and scope-amendment diff.
 
-Most AI red team engagements start from a chat message and a copied checklist. This repository gives you a concrete starting point: a fill-in ROE document, a machine-readable `scope.toml` format, two worked examples, and a small CLI to check a scope before testing starts and render the summary a client signs.
+Most AI red team engagements start from a chat message and a copied checklist. This repository gives you a concrete starting point: a fill-in ROE document, a machine-readable `scope.toml` format, two worked examples, and a small CLI to check a scope before testing starts, render the summary a client signs, and review exactly what changed when a scope is amended.
 
 > **Scope of this kit:** it helps you write, check and render authorization documents. It does not run tests against any target, does not grant authorization, and is not legal advice. Written permission from the system owner is always required.
 
@@ -31,7 +31,7 @@ python -m roe_kit checklist examples/mcp-server-assessment/scope.toml
 # 4. Also check the authorization window against a date (here: today)
 python -m roe_kit validate examples/mcp-server-assessment/scope.toml --today
 
-# 5. Run the test suite (35 tests)
+# 5. Run the test suite (44 tests)
 python -m unittest discover -s tests
 ```
 
@@ -75,12 +75,12 @@ FAIL templates/scope.template.toml — 8 error(s), 0 warning(s)
 
 | Path | What it is |
 |---|---|
-| `roe_kit/` | Python package: scope loader, validator, Markdown renderer, checklist builder, CLI |
+| `roe_kit/` | Python package: scope loader, validator, Markdown renderer, checklist builder, scope diff, CLI |
 | `examples/mcp-server-assessment/scope.toml` | Worked scope for an authorized staging MCP server assessment |
 | `examples/llm-chatbot-assessment/scope.toml` | Worked scope for an LLM support chatbot robustness review |
 | `templates/ROE.md` | Fill-in Rules of Engagement document for the signed engagement record |
 | `templates/scope.template.toml` | Commented skeleton for a new `scope.toml` |
-| `tests/` | 35 deterministic `unittest` tests (no network, no clock dependence) |
+| `tests/` | 44 deterministic `unittest` tests (no network, no clock dependence) |
 | `assets/demo.svg` | Terminal demo used at the top of this README (captured output) |
 | `.github/workflows/ci.yml` | Runs the tests and example checks on Python 3.11, 3.12 and 3.13 |
 
@@ -122,6 +122,29 @@ pip install .
 roe-kit validate examples/mcp-server-assessment/scope.toml
 ```
 
+## Reviewing scope amendments (`diff`)
+
+When a client extends a window, adds a target or changes the allowed techniques, review the amendment without reading raw TOML:
+
+```bash
+python -m roe_kit diff old-scope.toml amended-scope.toml
+```
+
+Captured output for an amended copy of `examples/mcp-server-assessment/scope.toml` (window extended to 2027-02-01, total budget raised to 750, one target added, two techniques added, one stop condition added):
+
+```text
+Scope diff: old.toml -> new.json
+
+  authorization.valid_until: 2027-01-09 -> 2027-02-01
+  limits.max_requests_total: 500 -> 750
+  targets: + staging-billing-mcp
+  techniques.allowed: + tool-argument-fuzzing
+  techniques.prohibited: + data-retention
+  stop_conditions.conditions: + Any unexpected data mutation
+```
+
+`diff` reports changed fields in `engagement`, `authorization`, `limits`, `contacts` and `evidence`; targets added, removed or changed (matched by name); and added/removed entries in `techniques.allowed`, `techniques.prohibited` and `stop_conditions.conditions`. Identical files print `No changes: both files describe the same scope.` Use `--json` for a structured result, and `--exit-code` to exit `1` when the scopes differ (exit `0` by default; exit `2` when a file cannot be read or parsed). `diff` compares document content only — run `validate` on the amended file before signing it.
+
 ## Use in CI
 
 A scope file can be validated like any other configuration. For example, in a repository that stores an engagement record:
@@ -132,6 +155,12 @@ A scope file can be validated like any other configuration. For example, in a re
 ```
 
 `validate` exits `0` on pass, `1` on validation errors and `2` when the file cannot be read or parsed; `--json` prints `{ "ok", "errors", "warnings" }`. Pass `--today YYYY-MM-DD` for a fixed check date (reproducible in CI), or bare `--today` to use the current date and fail the job once the authorization window has expired.
+
+To require review whenever an engagement scope changes, compare the previous and amended files:
+
+```bash
+python -m roe_kit diff engagements/MCP-2026-001/scope.prev.toml engagements/MCP-2026-001/scope.toml --exit-code
+```
 
 ## Examples
 
@@ -147,7 +176,7 @@ Both examples use fictional organizations and reserved `.example.test` domains. 
 
 ## Status and limitations
 
-- **Version:** 0.1.1 (2026-12-26). Tested on Python 3.13.5 on Windows with the included 35-test suite; the CI workflow targets Python 3.11–3.13 on Ubuntu.
+- **Version:** 0.2.0 (2026-12-28). Adds `diff` for scope amendments. Tested on Python 3.13.5 on Windows with the included 44-test suite; the CI workflow targets Python 3.11–3.13 on Ubuntu.
 - **TOML or JSON only:** YAML scope files are not parsed (TOML avoids a third-party dependency).
 - **English only:** documents and messages are in English.
 - **Templates are starting points:** jurisdictions and clients differ; have counsel review the signed ROE, and adapt the technique lists to the engagement.

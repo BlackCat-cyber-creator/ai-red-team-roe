@@ -1,4 +1,4 @@
-"""Command line interface: roe-kit validate | render | checklist."""
+"""Command line interface: roe-kit validate | render | checklist | diff."""
 
 from __future__ import annotations
 
@@ -9,7 +9,16 @@ import sys
 from typing import Sequence
 
 from . import __version__
-from .core import DATE_RE, ScopeError, build_checklist, load_scope, render_roe, validate_scope
+from .core import (
+    DATE_RE,
+    ScopeError,
+    build_checklist,
+    diff_scope,
+    load_scope,
+    render_diff,
+    render_roe,
+    validate_scope,
+)
 
 
 def _load(path: str):
@@ -47,7 +56,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_checklist = sub.add_parser("checklist", help="print a preflight checklist for a scope file")
     p_checklist.add_argument("path")
 
+    p_diff = sub.add_parser("diff", help="show what changed between two scope files (amendment review)")
+    p_diff.add_argument("old", help="earlier scope file")
+    p_diff.add_argument("new", help="amended scope file")
+    p_diff.add_argument("--json", action="store_true", help="print the differences as JSON")
+    p_diff.add_argument(
+        "--exit-code",
+        action="store_true",
+        help="exit 1 when the scope files differ (for CI checks); default is exit 0",
+    )
+
     args = parser.parse_args(argv)
+
+    if args.command == "diff":
+        old_data = _load(args.old)
+        if old_data is None:
+            return 2
+        new_data = _load(args.new)
+        if new_data is None:
+            return 2
+        result = diff_scope(old_data, new_data)
+        if args.json:
+            print(json.dumps(result, indent=2, ensure_ascii=False))
+        else:
+            sys.stdout.write(render_diff(result, args.old, args.new))
+        return 1 if args.exit_code and result["changed"] else 0
+
     data = _load(args.path)
     if data is None:
         return 2
