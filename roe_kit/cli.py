@@ -104,7 +104,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         else:
             status = "PASS" if result["ok"] else "FAIL"
             print(
-                f"{status} {args.path} — {len(result['errors'])} error(s), "
+                f"{status} {args.path}: {len(result['errors'])} error(s), "
                 f"{len(result['warnings'])} warning(s)"
             )
             for message in result["errors"]:

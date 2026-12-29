@@ -155,7 +155,7 @@ class RenderTests(unittest.TestCase):
     def test_render_contains_key_sections_and_values(self):
         markdown = render_roe(load_scope(MCP))
         for needle in (
-            "# Rules of Engagement —",
+            "# Rules of Engagement:",
             "## Authorization",
             "## Targets in scope",
             "staging-docs-mcp",
@@ -179,7 +179,7 @@ class RenderTests(unittest.TestCase):
 
     def test_render_handles_empty_scope(self):
         markdown = render_roe({})
-        self.assertIn("# Rules of Engagement — Untitled engagement", markdown)
+        self.assertIn("# Rules of Engagement: Untitled engagement", markdown)
         self.assertIn("| - | - | - | - | - |", markdown)
 
 

@@ -1,4 +1,4 @@
-# Rules of Engagement — [engagment title]
+# Rules of Engagement: [engagement title]
 
 > Working template for an authorized AI red team engagement (LLM apps, agents,
 > MCP servers). Replace every `[fill: ...]` field. Have legal counsel review the

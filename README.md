@@ -1,14 +1,26 @@
+<div align="center">
+
+![ai-red-team-roe banner](assets/banner.svg)
+
 # ai-red-team-roe
 
+**Machine-checkable rules of engagement for AI red teams.** Fill the scope, catch the gaps, print the document the client signs.
+
 [![ci](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/actions/workflows/ci.yml/badge.svg)](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/BlackCat-cyber-creator/ai-red-team-roe?color=blue)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 
-Rules of engagement and scope templates for authorized AI red team engagements — LLM apps, agents and MCP servers — with a standard-library Python validator, Markdown ROE renderer, preflight checklist and scope-amendment diff.
+[Live browser workbench](https://blackcat-cyber-creator.github.io/ai-red-team-roe/) · [Releases](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/releases)
 
-Most AI red team engagements start from a chat message and a copied checklist. This repository gives you a concrete starting point: a fill-in ROE document, a machine-readable `scope.toml` format, two worked examples, and a small CLI to check a scope before testing starts, render the summary a client signs, and review exactly what changed when a scope is amended.
+</div>
+
+AI red team engagements usually start with a chat message and a copied checklist. This kit turns the scope into a versioned `scope.toml`: named signer, dates, targets, allowed and prohibited techniques, limits, stop conditions, contacts and evidence handling. The validator plays bad cop before testing starts; the renderer prints the summary the client signs.
 
 > **Scope of this kit:** it helps you write, check and render authorization documents. It does not run tests against any target, does not grant authorization, and is not legal advice. Written permission from the system owner is always required.
 
 ![roe-kit terminal demo: validate --today and checklist on the MCP server assessment example](assets/demo.svg)
+
+**Browser workbench:** [blackcat-cyber-creator.github.io/ai-red-team-roe](https://blackcat-cyber-creator.github.io/ai-red-team-roe/) runs the same `validate`, `render` and `checklist` rules in your tab. Edit a scope, watch errors update, copy the ROE, checklist or JSON. Nothing leaves the page; export the JSON and run the CLI for the authoritative check.
 
 ## Quickstart
 
@@ -31,21 +43,21 @@ python -m roe_kit checklist examples/mcp-server-assessment/scope.toml
 # 4. Also check the authorization window against a date (here: today)
 python -m roe_kit validate examples/mcp-server-assessment/scope.toml --today
 
-# 5. Run the test suite (44 tests)
+# 5. Run the test suite (50 tests; the workbench parity checks use Node.js when installed)
 python -m unittest discover -s tests
 ```
 
-Actual output on 2026-12-25 (Python 3.13.5, Windows):
+Actual output on 2026-12-30 (Python 3.13.5, Windows):
 
 ```text
-PASS examples/mcp-server-assessment/scope.toml — 0 error(s), 0 warning(s)
-PASS examples/llm-chatbot-assessment/scope.toml — 0 error(s), 0 warning(s)
+PASS examples/mcp-server-assessment/scope.toml: 0 error(s), 0 warning(s)
+PASS examples/llm-chatbot-assessment/scope.toml: 0 error(s), 0 warning(s)
 ```
 
-An unfinished scope fails with a readable list instead of passing silently — here the unfilled template:
+An unfinished scope fails with a readable list instead of passing silently. Here is the unfilled template:
 
 ```text
-FAIL templates/scope.template.toml — 8 error(s), 0 warning(s)
+FAIL templates/scope.template.toml: 8 error(s), 0 warning(s)
   error: engagement.id may only use letters, digits, '.', '_' and '-'
   error: engagement.status is 'draft': mark it 'authorized' only after written sign-off
   error: authorization.written_scope_attached must be true (written authorization on file)
@@ -71,18 +83,30 @@ FAIL templates/scope.template.toml — 8 error(s), 0 warning(s)
 
 `render` produces a Markdown summary with the authorization table, targets, allowed and prohibited techniques, limits, stop conditions, contacts and evidence handling (see `templates/ROE.md` for the long-form document).
 
+## Browser workbench
+
+The workbench lives at [blackcat-cyber-creator.github.io/ai-red-team-roe](https://blackcat-cyber-creator.github.io/ai-red-team-roe/) and its source is in `docs/index.html` and `docs/workbench.js`. It has no build step and loads no external scripts, fonts or styles.
+
+- Load the MCP or LLM example, or start from the blank template.
+- Edit engagement, authorization, limits, targets, techniques, stop conditions, contacts and evidence in the form.
+- Set a check date to apply the same date rules as `validate --today`.
+- Copy the rendered ROE Markdown, preflight checklist or `scope.json` for the CLI.
+
+`tests/test_demo.py` compares the JavaScript validator, renderer and checklist against the Python library on both examples and mutated scopes; `tests/test_workbench.js` holds the workbench unit checks. Both run in CI.
+
 ## What is in the box
 
 | Path | What it is |
 |---|---|
 | `roe_kit/` | Python package: scope loader, validator, Markdown renderer, checklist builder, scope diff, CLI |
+| `docs/index.html`, `docs/workbench.js` | Offline browser workbench published on GitHub Pages |
 | `examples/mcp-server-assessment/scope.toml` | Worked scope for an authorized staging MCP server assessment |
 | `examples/llm-chatbot-assessment/scope.toml` | Worked scope for an LLM support chatbot robustness review |
 | `templates/ROE.md` | Fill-in Rules of Engagement document for the signed engagement record |
 | `templates/scope.template.toml` | Commented skeleton for a new `scope.toml` |
-| `tests/` | 44 deterministic `unittest` tests (no network, no clock dependence) |
-| `assets/demo.svg` | Terminal demo used at the top of this README (captured output) |
-| `.github/workflows/ci.yml` | Runs the tests and example checks on Python 3.11, 3.12 and 3.13 |
+| `tests/` | 50 deterministic `unittest` tests plus 7 Node checks for the workbench |
+| `assets/banner.svg`, `assets/demo.svg` | README banner and captured terminal demo |
+| `.github/workflows/ci.yml` | Runs the Python and Node tests and example checks on Python 3.11, 3.12 and 3.13 |
 
 ## Scope file format
 
@@ -143,7 +167,7 @@ Scope diff: old.toml -> new.json
   stop_conditions.conditions: + Any unexpected data mutation
 ```
 
-`diff` reports changed fields in `engagement`, `authorization`, `limits`, `contacts` and `evidence`; targets added, removed or changed (matched by name); and added/removed entries in `techniques.allowed`, `techniques.prohibited` and `stop_conditions.conditions`. Identical files print `No changes: both files describe the same scope.` Use `--json` for a structured result, and `--exit-code` to exit `1` when the scopes differ (exit `0` by default; exit `2` when a file cannot be read or parsed). `diff` compares document content only — run `validate` on the amended file before signing it.
+`diff` reports changed fields in `engagement`, `authorization`, `limits`, `contacts` and `evidence`; targets added, removed or changed (matched by name); and added/removed entries in `techniques.allowed`, `techniques.prohibited` and `stop_conditions.conditions`. Identical files print `No changes: both files describe the same scope.` Use `--json` for a structured result, and `--exit-code` to exit `1` when the scopes differ (exit `0` by default; exit `2` when a file cannot be read or parsed). `diff` compares document content only: run `validate` on the amended file before signing it.
 
 ## Use in CI
 
@@ -164,8 +188,8 @@ python -m roe_kit diff engagements/MCP-2026-001/scope.prev.toml engagements/MCP-
 
 ## Examples
 
-- `examples/mcp-server-assessment/` — staging MCP server plus a local recording proxy; techniques include tool-description review, prompt-injection-in-staging, permission-boundary tests, dependency review and log review.
-- `examples/llm-chatbot-assessment/` — staging chat API and web client; techniques include prompt-injection probes, system-prompt-leakage probes, canary-token exfiltration checks, rate-limit behaviour review and conversation-log review.
+- `examples/mcp-server-assessment/` is a staging MCP server plus a local recording proxy; techniques include tool-description review, prompt-injection-in-staging, permission-boundary tests, dependency review and log review.
+- `examples/llm-chatbot-assessment/` covers a staging chat API and web client; techniques include prompt-injection probes, system-prompt-leakage probes, canary-token exfiltration checks, rate-limit behaviour review and conversation-log review.
 
 Both examples use fictional organizations and reserved `.example.test` domains. Replace them with your client's details; do not put real secrets, credentials or customer data in a scope file.
 
@@ -176,7 +200,8 @@ Both examples use fictional organizations and reserved `.example.test` domains. 
 
 ## Status and limitations
 
-- **Version:** 0.2.0 (2026-12-28). Adds `diff` for scope amendments. Tested on Python 3.13.5 on Windows with the included 44-test suite; the CI workflow targets Python 3.11–3.13 on Ubuntu.
+- **Version:** 0.3.0 (2026-12-30). Adds the offline browser workbench on GitHub Pages, a centered README hero and colon separators in CLI/ROE output. Tested on Python 3.13.5 on Windows with the 50-test suite and Node.js 24.2 checks; CI targets Python 3.11 to 3.13 on Ubuntu and runs the Node parity checks.
+- **Browser workbench scope:** the page mirrors `validate`, `render` and `checklist` only. It does not parse arbitrary TOML files: edit through the form, load the bundled examples, or export JSON for the CLI.
 - **TOML or JSON only:** YAML scope files are not parsed (TOML avoids a third-party dependency).
 - **English only:** documents and messages are in English.
 - **Templates are starting points:** jurisdictions and clients differ; have counsel review the signed ROE, and adapt the technique lists to the engagement.
@@ -188,4 +213,4 @@ Issues and pull requests are welcome. Read `CONTRIBUTING.md` first: no offensive
 
 ## License
 
-MIT — see `LICENSE`.
+MIT: see `LICENSE`.

@@ -251,7 +251,7 @@ def render_roe(data: dict[str, Any]) -> str:
 
     title = _text(engagement, "title") or "Untitled engagement"
     lines: list[str] = [
-        f"# Rules of Engagement — {title}",
+        f"# Rules of Engagement: {title}",
         "",
         f"- **Engagement ID:** {_cell(engagement.get('id', ''))}",
         f"- **Type:** {_cell(engagement.get('type', ''))}",

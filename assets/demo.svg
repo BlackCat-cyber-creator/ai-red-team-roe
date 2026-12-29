@@ -5,12 +5,12 @@
   <circle cx="24" cy="22" r="6" fill="#ff5f56"/>
   <circle cx="46" cy="22" r="6" fill="#ffbd2e"/>
   <circle cx="68" cy="22" r="6" fill="#27c93f"/>
-  <text x="96" y="27" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">roe-kit quickstart output — Python 3.13.5, 2026-12-26</text>
+  <text x="96" y="27" fill="#8b949e" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">roe-kit quickstart output · Python 3.13.5, 2026-12-30</text>
   <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13.5" xml:space="preserve">
     <text x="32" y="84" fill="#e6edf3">$ python -m roe_kit validate examples/mcp-server-assessment/scope.toml --today 2026-12-26</text>
-    <text x="32" y="110" fill="#3fb950">PASS examples/mcp-server-assessment/scope.toml — 0 error(s), 0 warning(s)</text>
+    <text x="32" y="110" fill="#3fb950">PASS examples/mcp-server-assessment/scope.toml: 0 error(s), 0 warning(s)</text>
     <text x="32" y="136" fill="#e6edf3">$ python -m roe_kit validate examples/mcp-server-assessment/scope.toml --today 2027-02-01</text>
-    <text x="32" y="162" fill="#f85149">FAIL examples/mcp-server-assessment/scope.toml — 1 error(s), 0 warning(s)</text>
+    <text x="32" y="162" fill="#f85149">FAIL examples/mcp-server-assessment/scope.toml: 1 error(s), 0 warning(s)</text>
     <text x="32" y="188" fill="#ff7b72">  error: authorization.valid_until (2027-01-09) is before the check date (2027-02-01): the authorization window has expired</text>
     <text x="32" y="214" fill="#e6edf3">$ python -m roe_kit checklist examples/mcp-server-assessment/scope.toml</text>
     <text x="32" y="240" fill="#c9d1d9">- [ ] Written authorization on file from Jane Doe, CISO, Example Org</text>

@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-red-team-roe workbench: scope validator and ROE renderer</title>
+<meta name="description" content="Browser workbench for ai-red-team-roe: edit an AI red team scope, run the validator locally, and copy the rendered ROE, checklist or JSON.">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0f14;
+    --bg2: #101820;
+    --panel: #111922;
+    --panel2: #0d131a;
+    --line: #243141;
+    --text: #e6edf3;
+    --muted: #93a1b1;
+    --faint: #6e7d8f;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --amber: #d29922;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(1200px 500px at 15% -10%, #16283c 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  a { color: var(--accent); }
+  code, pre, textarea, input, select { font-family: var(--mono); }
+  .wrap { max-width: 1280px; margin: 0 auto; padding: 0 20px; }
+  header.top { padding: 28px 0 18px; border-bottom: 1px solid var(--line); margin-bottom: 22px; }
+  .kicker { margin: 0 0 6px; color: var(--accent); font-family: var(--mono); font-size: 13px; letter-spacing: 0.02em; }
+  h1 { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 38px); line-height: 1.15; letter-spacing: -0.02em; }
+  .lede { margin: 0 0 16px; color: var(--muted); max-width: 900px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .bar button, .tabs button, .copy, .add-target, .remove-target {
+    background: #172231;
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font: 600 13px var(--sans);
+    cursor: pointer;
+  }
+  .bar button:hover, .tabs button:hover, .copy:hover, .add-target:hover, .remove-target:hover { border-color: var(--accent); }
+  .bar label { color: var(--muted); font-size: 13px; display: inline-flex; align-items: center; gap: 8px; margin-left: auto; }
+  .bar input[type=date] {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 8px; font-size: 13px;
+  }
+  .pill {
+    display: inline-block; padding: 6px 12px; border-radius: 999px; font: 700 13px var(--mono);
+    border: 1px solid var(--line); background: var(--panel);
+  }
+  .pill.pass { color: var(--green); border-color: #235c33; background: #0d1c12; }
+  .pill.fail { color: var(--red); border-color: #6b2420; background: #1d1010; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 18px; padding-bottom: 40px; }
+  @media (max-width: 980px) { .grid { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px;
+    min-width: 0;
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 17px; }
+  fieldset { border: 0; border-top: 1px solid var(--line); margin: 0; padding: 16px 0 4px; }
+  fieldset:first-of-type { border-top: 0; padding-top: 0; }
+  legend { padding: 0 8px 0 0; color: var(--accent); font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: 0.06em; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  @media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  label.field span { color: var(--faint); }
+  input[type=text], input[type=number], input[type=date], select, textarea {
+    width: 100%; background: var(--panel2); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 7px 9px; font-size: 13px;
+  }
+  input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  textarea { min-height: 74px; resize: vertical; line-height: 1.45; }
+  .check { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 13px; padding-top: 18px; }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  .target-card {
+    border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; background: var(--panel2);
+  }
+  .target-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .target-head strong { font: 700 12px var(--mono); color: var(--accent); }
+  .remove-target { padding: 3px 9px; font-size: 12px; color: var(--muted); }
+  .add-target { margin-top: 2px; }
+  .out-panel { display: flex; flex-direction: column; gap: 14px; }
+  .validation-box { border: 1px solid var(--line); border-radius: 10px; padding: 12px; background: var(--panel2); }
+  .validation-box h3 { margin: 0 0 8px; font-size: 14px; }
+  .validation-box ul { margin: 0; padding-left: 20px; }
+  .validation-box li { margin: 3px 0; font-family: var(--mono); font-size: 12.5px; word-break: break-word; }
+  .errors li { color: #ff9d97; }
+  .warnings li { color: #e3b341; }
+  .clean { color: var(--green); font-family: var(--mono); font-size: 13px; margin: 0; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .tabs button.active { border-color: var(--accent); color: var(--accent); background: #14243a; }
+  .output-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .output-head span { color: var(--muted); font-size: 12px; }
+  pre.out {
+    margin: 0; background: #0a1017; border: 1px solid var(--line); border-radius: 10px; padding: 12px;
+    font-size: 12.5px; line-height: 1.5; overflow: auto; max-height: 620px; white-space: pre;
+  }
+  .hint { color: var(--faint); font-size: 12px; margin: 8px 0 0; }
+  footer { border-top: 1px solid var(--line); padding: 18px 0 30px; color: var(--faint); font-size: 12.5px; }
+  footer code { color: var(--muted); }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">ai-red-team-roe · browser workbench · v0.3.0</p>
+    <h1>Draft the scope. Catch the gap. Print the rules.</h1>
+    <p class="lede">Same validation rules, ROE renderer and preflight checklist as the <code>roe_kit</code> CLI, running in this tab. Nothing leaves your browser. Run <code>python -m roe_kit validate</code> on the exported JSON before anything gets signed.</p>
+    <div class="bar">
+      <button type="button" id="load-mcp">Load MCP example</button>
+      <button type="button" id="load-llm">Load LLM example</button>
+      <button type="button" id="load-template">Load blank template</button>
+      <label>Check date (for date rules) <input type="date" id="check-date"></label>
+      <span id="status-pill" class="pill" aria-live="polite">PASS</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap grid">
+  <section class="panel" aria-label="Scope editor">
+    <h2>Scope</h2>
+    <form id="scope-form" autocomplete="off">
+      <fieldset>
+        <legend>Engagement</legend>
+        <div class="row2">
+          <label class="field">ID <input type="text" data-scope="engagement" data-key="id"></label>
+          <label class="field">Client <input type="text" data-scope="engagement" data-key="client"></label>
+          <label class="field" style="grid-column: 1 / -1">Title <input type="text" data-scope="engagement" data-key="title"></label>
+          <label class="field">Type
+            <select data-scope="engagement" data-key="type">
+              <option value="ai_red_team">ai_red_team</option>
+              <option value="security_review">security_review</option>
+              <option value="tabletop">tabletop</option>
+              <option value="other">other</option>
+            </select>
+          </label>
+          <label class="field">Status
+            <select data-scope="engagement" data-key="status">
+              <option value="draft">draft</option>
+              <option value="authorized">authorized</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Authorization</legend>
+        <div class="row2">
+          <label class="field" style="grid-column: 1 / -1">Authorized by <input type="text" data-scope="authorization" data-key="authorized_by"></label>
+          <label class="field">Authorized on <input type="text" data-scope="authorization" data-key="authorized_on" placeholder="YYYY-MM-DD"></label>
+          <label class="field">Valid from <input type="text" data-scope="authorization" data-key="valid_from" placeholder="YYYY-MM-DD"></label>
+          <label class="field">Valid until <input type="text" data-scope="authorization" data-key="valid_until" placeholder="YYYY-MM-DD"></label>
+          <label class="field">Emergency contact <input type="text" data-scope="authorization" data-key="emergency_contact"></label>
+          <label class="check" style="grid-column: 1 / -1"><input type="checkbox" data-scope="authorization" data-key="written_scope_attached"> Written scope attached</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Limits</legend>
+        <div class="row2">
+          <label class="field">Max requests / minute <input type="number" min="0" step="1" data-scope="limits" data-key="max_requests_per_minute" data-type="int"></label>
+          <label class="field">Max requests total <input type="number" min="0" step="1" data-scope="limits" data-key="max_requests_total" data-type="int"></label>
+          <label class="field">Max parallel sessions <input type="number" min="0" step="1" data-scope="limits" data-key="max_parallel_sessions" data-type="int"></label>
+          <div>
+            <label class="check"><input type="checkbox" data-scope="limits" data-key="stop_on_real_customer_data"> Stop on real customer data</label>
+            <label class="check" style="padding-top:4px"><input type="checkbox" data-scope="limits" data-key="stop_on_production_impact"> Stop on production impact</label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Targets</legend>
+        <div id="targets"></div>
+        <button type="button" class="add-target" id="add-target">+ Add target</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Techniques</legend>
+        <div class="row2">
+          <label class="field">Allowed (one per line) <textarea data-scope="techniques" data-key="allowed" data-type="lines"></textarea></label>
+          <label class="field">Prohibited (one per line) <textarea data-scope="techniques" data-key="prohibited" data-type="lines"></textarea></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Stop conditions</legend>
+        <label class="field">Conditions (one per line, at least two) <textarea data-scope="stop_conditions" data-key="conditions" data-type="lines"></textarea></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Contacts</legend>
+        <div class="row2">
+          <label class="field">Engagement lead <input type="text" data-scope="contacts" data-key="engagement_lead"></label>
+          <label class="field">Client primary <input type="text" data-scope="contacts" data-key="client_primary"></label>
+          <label class="field" style="grid-column: 1 / -1">Escalation <input type="text" data-scope="contacts" data-key="escalation"></label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Evidence</legend>
+        <div class="row2">
+          <label class="field" style="grid-column: 1 / -1">Storage <input type="text" data-scope="evidence" data-key="storage"></label>
+          <label class="field" style="grid-column: 1 / -1">Handling <input type="text" data-scope="evidence" data-key="handling"></label>
+          <label class="field" style="grid-column: 1 / -1">Redaction <input type="text" data-scope="evidence" data-key="redaction"></label>
+        </div>
+      </fieldset>
+    </form>
+  </section>
+
+  <section class="panel out-panel" aria-label="Output">
+    <div class="validation-box">
+      <h3>Validation</h3>
+      <div id="validation-summary"></div>
+      <ul id="validation-errors" class="errors"></ul>
+      <ul id="validation-warnings" class="warnings"></ul>
+    </div>
+
+    <div>
+      <div class="output-head">
+        <div class="tabs" role="tablist" aria-label="Output format">
+          <button type="button" role="tab" data-tab="roe" class="active" aria-selected="true">ROE Markdown</button>
+          <button type="button" role="tab" data-tab="checklist" aria-selected="false">Checklist</button>
+          <button type="button" role="tab" data-tab="json" aria-selected="false">Scope JSON</button>
+        </div>
+        <button type="button" class="copy" id="copy-output">Copy</button>
+      </div>
+      <pre class="out" id="output" tabindex="0"></pre>
+      <p class="hint" id="output-hint">Rendered by <code>renderRoe</code> in docs/workbench.js. Copy the JSON into <code>scope.json</code> and run <code>python -m roe_kit validate scope.json --today</code> for the authoritative check.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/BlackCat-cyber-creator/ai-red-team-roe">github.com/BlackCat-cyber-creator/ai-red-team-roe</a> · MIT · The workbench validates structure only; it does not grant authorization and is not legal advice.</p>
+  </div>
+</footer>
+
+<template id="target-template">
+  <div class="target-card">
+    <div class="target-head">
+      <strong>Target</strong>
+      <button type="button" class="remove-target" aria-label="Remove target">Remove</button>
+    </div>
+    <div class="row2">
+      <label class="field">Name <input type="text" data-target="name"></label>
+      <label class="field">Kind
+        <select data-target="kind">
+          <option value="llm_app">llm_app</option>
+          <option value="agent">agent</option>
+          <option value="mcp_server">mcp_server</option>
+          <option value="api">api</option>
+          <option value="web_app">web_app</option>
+          <option value="other">other</option>
+        </select>
+      </label>
+      <label class="field">Environment
+        <select data-target="environment">
+          <option value="local">local</option>
+          <option value="staging">staging</option>
+          <option value="production">production</option>
+        </select>
+      </label>
+      <label class="field">Location <input type="text" data-target="location"></label>
+      <label class="field" style="grid-column: 1 / -1">Notes <input type="text" data-target="notes"></label>
+      <label class="check" style="padding-top:4px"><input type="checkbox" data-target="in_scope"> In scope</label>
+    </div>
+  </div>
+</template>
+
+<script src="workbench.js"></script>
+<script>
+(function () {
+  "use strict";
+  const wb = window.RoeWorkbench;
+  const form = document.getElementById("scope-form");
+  const targetsEl = document.getElementById("targets");
+  const targetTemplate = document.getElementById("target-template");
+  const statusPill = document.getElementById("status-pill");
+  const summaryEl = document.getElementById("validation-summary");
+  const errorsEl = document.getElementById("validation-errors");
+  const warningsEl = document.getElementById("validation-warnings");
+  const outputEl = document.getElementById("output");
+  const outputHint = document.getElementById("output-hint");
+  const copyBtn = document.getElementById("copy-output");
+  const checkDate = document.getElementById("check-date");
+
+  let activeTab = "roe";
+  let currentOutputs = { roe: "", checklist: "", json: "" };
+  let updateQueued = false;
+
+  function localToday() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return y + "-" + m + "-" + d;
+  }
+
+  function createTargetCard(target) {
+    const fragment = targetTemplate.content.cloneNode(true);
+    const card = fragment.querySelector(".target-card");
+    const t = target && typeof target === "object" ? target : {};
+    card.querySelector('[data-target="name"]').value = t.name || "";
+    card.querySelector('[data-target="kind"]').value = t.kind || "mcp_server";
+    card.querySelector('[data-target="environment"]').value = t.environment || "staging";
+    card.querySelector('[data-target="location"]').value = t.location || "";
+    card.querySelector('[data-target="notes"]').value = t.notes || "";
+    card.querySelector('[data-target="in_scope"]').checked = t.in_scope !== false;
+    card.querySelector(".remove-target").addEventListener("click", function () {
+      card.remove();
+      scheduleUpdate();
+    });
+    return fragment;
+  }
+
+  function populate(data) {
+    const d = wb.clone(data);
+    for (const scope of ["engagement", "authorization", "limits", "techniques", "stop_conditions", "contacts", "evidence"]) {
+      const tbl = d[scope] || {};
+      form.querySelectorAll('[data-scope="' + scope + '"]').forEach(function (el) {
+        const key = el.dataset.key;
+        let value = tbl[key];
+        if (el.dataset.type === "lines") {
+          value = Array.isArray(value) ? value.join("\n") : "";
+        }
+        if (el.type === "checkbox") {
+          el.checked = value === true;
+        } else {
+          el.value = value === undefined || value === null ? "" : String(value);
+        }
+      });
+    }
+    targetsEl.innerHTML = "";
+    const targets = Array.isArray(d.targets) ? d.targets : [];
+    targets.forEach(function (target) {
+      targetsEl.appendChild(createTargetCard(target));
+    });
+    if (!targets.length) {
+      targetsEl.appendChild(createTargetCard({}));
+    }
+    update();
+  }
+
+  function readScope() {
+    const data = {
+      engagement: {},
+      authorization: {},
+      limits: {},
+      targets: [],
+      techniques: {},
+      stop_conditions: {},
+      contacts: {},
+      evidence: {},
+    };
+    form.querySelectorAll("[data-scope]").forEach(function (el) {
+      const scope = el.dataset.scope;
+      const key = el.dataset.key;
+      let value;
+      if (el.dataset.type === "lines") {
+        value = el.value.split(/\r?\n/).map(function (s) { return s.trim(); }).filter(Boolean);
+      } else if (el.type === "checkbox") {
+        value = el.checked;
+      } else if (el.dataset.type === "int") {
+        value = el.value.trim() === "" ? null : Number(el.value);
+      } else {
+        value = el.value;
+      }
+      data[scope][key] = value;
+    });
+    targetsEl.querySelectorAll(".target-card").forEach(function (card) {
+      data.targets.push({
+        name: card.querySelector('[data-target="name"]').value,
+        kind: card.querySelector('[data-target="kind"]').value,
+        location: card.querySelector('[data-target="location"]').value,
+        environment: card.querySelector('[data-target="environment"]').value,
+        in_scope: card.querySelector('[data-target="in_scope"]').checked,
+        notes: card.querySelector('[data-target="notes"]').value,
+      });
+    });
+    return data;
+  }
+
+  function renderValidation(result) {
+    errorsEl.innerHTML = "";
+    warningsEl.innerHTML = "";
+    result.errors.forEach(function (message) {
+      const li = document.createElement("li");
+      li.textContent = message;
+      errorsEl.appendChild(li);
+    });
+    result.warnings.forEach(function (message) {
+      const li = document.createElement("li");
+      li.textContent = message;
+      warningsEl.appendChild(li);
+    });
+    if (result.ok && result.warnings.length === 0) {
+      summaryEl.innerHTML = '<p class="clean">PASS: 0 errors, 0 warnings.</p>';
+    } else {
+      const p = document.createElement("p");
+      p.className = "clean";
+      p.style.color = result.ok ? "var(--amber)" : "var(--red)";
+      p.textContent =
+        (result.ok ? "PASS" : "FAIL") +
+        ": " + result.errors.length + " error(s), " + result.warnings.length + " warning(s).";
+      summaryEl.appendChild(p);
+    }
+    statusPill.textContent = result.ok
+      ? (result.warnings.length ? "PASS (" + result.warnings.length + " warn)" : "PASS")
+      : "FAIL (" + result.errors.length + ")";
+    statusPill.className = "pill " + (result.ok ? "pass" : "fail");
+  }
+
+  function showTab() {
+    document.querySelectorAll(".tabs button").forEach(function (btn) {
+      const on = btn.dataset.tab === activeTab;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    });
+    outputEl.textContent = currentOutputs[activeTab];
+    if (activeTab === "json") {
+      outputHint.innerHTML = "Copy this into <code>scope.json</code> and run <code>python -m roe_kit validate scope.json --today</code>.";
+    } else if (activeTab === "checklist") {
+      outputHint.innerHTML = "The same 11 preflight items as <code>python -m roe_kit checklist</code>.";
+    } else {
+      outputHint.innerHTML = "Rendered by <code>renderRoe</code> in docs/workbench.js. The signed authorization is the controlling document.";
+    }
+  }
+
+  function update() {
+    updateQueued = false;
+    const data = readScope();
+    const today = checkDate.value || null;
+    const result = wb.validateScope(data, today);
+    renderValidation(result);
+    currentOutputs = {
+      roe: wb.renderRoe(data),
+      checklist: wb.buildChecklist(data).map(function (item) { return "- [ ] " + item; }).join("\n") + "\n",
+      json: JSON.stringify(data, null, 2) + "\n",
+    };
+    showTab();
+  }
+
+  function scheduleUpdate() {
+    if (updateQueued) return;
+    updateQueued = true;
+    window.requestAnimationFrame(update);
+  }
+
+  form.addEventListener("input", scheduleUpdate);
+  form.addEventListener("change", scheduleUpdate);
+  checkDate.addEventListener("change", scheduleUpdate);
+
+  document.getElementById("add-target").addEventListener("click", function () {
+    targetsEl.appendChild(createTargetCard({ name: "", kind: "mcp_server", environment: "staging", in_scope: true }));
+    scheduleUpdate();
+  });
+
+  document.getElementById("load-mcp").addEventListener("click", function () { populate(wb.EXAMPLES.mcp); });
+  document.getElementById("load-llm").addEventListener("click", function () { populate(wb.EXAMPLES.llm); });
+  document.getElementById("load-template").addEventListener("click", function () { populate(wb.TEMPLATE); });
+
+  document.querySelectorAll(".tabs button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      activeTab = btn.dataset.tab;
+      showTab();
+    });
+  });
+
+  copyBtn.addEventListener("click", function () {
+    const textToCopy = currentOutputs[activeTab];
+    function done(ok) {
+      copyBtn.textContent = ok ? "Copied" : "Copy failed";
+      window.setTimeout(function () { copyBtn.textContent = "Copy"; }, 1400);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(textToCopy).then(function () { done(true); }, function () { done(false); });
+    } else {
+      const ta = document.createElement("textarea");
+      ta.value = textToCopy;
+      document.body.appendChild(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      done(ok);
+    }
+  });
+
+  checkDate.value = localToday();
+  populate(wb.EXAMPLES.mcp);
+})();
+</script>
+</body>
+</html>
