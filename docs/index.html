@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ai-red-team-roe workbench: scope validator and ROE renderer</title>
-<meta name="description" content="Browser workbench for ai-red-team-roe: edit an AI red team scope, run the validator locally, and copy the rendered ROE, checklist or JSON.">
+<title>Rhetra workbench: scope validator and ROE renderer</title>
+<meta name="description" content="Browser workbench for rhetra: edit an AI red team scope, run the validator locally, and copy the rendered ROE, checklist or JSON.">
 <style>
   :root {
     color-scheme: dark;
@@ -115,9 +115,9 @@
 <body>
 <header class="top">
   <div class="wrap">
-    <p class="kicker">ai-red-team-roe · browser workbench · v0.3.0</p>
+    <p class="kicker">Rhetra · browser workbench · v0.4.0</p>
     <h1>Draft the scope. Catch the gap. Print the rules.</h1>
-    <p class="lede">Same validation rules, ROE renderer and preflight checklist as the <code>roe_kit</code> CLI, running in this tab. Nothing leaves your browser. Run <code>python -m roe_kit validate</code> on the exported JSON before anything gets signed.</p>
+    <p class="lede">Same validation rules, ROE renderer and preflight checklist as the <code>Rhetra</code> CLI, running in this tab. Nothing leaves your browser. Run <code>python -m rhetra validate</code> on the exported JSON before anything gets signed.</p>
     <div class="bar">
       <button type="button" id="load-mcp">Load MCP example</button>
       <button type="button" id="load-llm">Load LLM example</button>
@@ -237,14 +237,14 @@
         <button type="button" class="copy" id="copy-output">Copy</button>
       </div>
       <pre class="out" id="output" tabindex="0"></pre>
-      <p class="hint" id="output-hint">Rendered by <code>renderRoe</code> in docs/workbench.js. Copy the JSON into <code>scope.json</code> and run <code>python -m roe_kit validate scope.json --today</code> for the authoritative check.</p>
+      <p class="hint" id="output-hint">Rendered by <code>renderRoe</code> in docs/workbench.js. Copy the JSON into <code>scope.json</code> and run <code>python -m rhetra validate scope.json --today</code> for the authoritative check.</p>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <p><a href="https://github.com/BlackCat-cyber-creator/ai-red-team-roe">github.com/BlackCat-cyber-creator/ai-red-team-roe</a> · MIT · The workbench validates structure only; it does not grant authorization and is not legal advice.</p>
+    <p><a href="https://github.com/BlackCat-cyber-creator/rhetra">github.com/BlackCat-cyber-creator/rhetra</a> · MIT · The workbench validates structure only; it does not grant authorization and is not legal advice.</p>
   </div>
 </footer>
 
@@ -431,9 +431,9 @@
     });
     outputEl.textContent = currentOutputs[activeTab];
     if (activeTab === "json") {
-      outputHint.innerHTML = "Copy this into <code>scope.json</code> and run <code>python -m roe_kit validate scope.json --today</code>.";
+      outputHint.innerHTML = "Copy this into <code>scope.json</code> and run <code>python -m rhetra validate scope.json --today</code>.";
     } else if (activeTab === "checklist") {
-      outputHint.innerHTML = "The same 11 preflight items as <code>python -m roe_kit checklist</code>.";
+      outputHint.innerHTML = "The same 11 preflight items as <code>python -m rhetra checklist</code>.";
     } else {
       outputHint.innerHTML = "Rendered by <code>renderRoe</code> in docs/workbench.js. The signed authorization is the controlling document.";
     }

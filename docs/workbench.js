@@ -1,6 +1,6 @@
-/* ai-red-team-roe browser workbench.
+/* rhetra browser workbench.
  *
- * Mirrors roe_kit validate / render / checklist (v0.3.0) for quick drafts in
+ * Mirrors rhetra validate / render / checklist (v0.4.0) for quick drafts in
  * the browser. No network calls, no dependencies. Export is UMD-style so the
  * same file runs on GitHub Pages and in `node tests/test_workbench.js`.
  */

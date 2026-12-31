@@ -17,7 +17,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 
-from roe_kit.core import build_checklist, load_scope, render_roe, validate_scope
+from rhetra.core import build_checklist, load_scope, render_roe, validate_scope
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = os.path.join(ROOT, "docs")
@@ -65,7 +65,7 @@ class DemoAssetsTests(unittest.TestCase):
         self.assertTrue(os.path.isfile(WORKBENCH), WORKBENCH)
         html = read_text(INDEX)
         self.assertIn('<script src="workbench.js"></script>', html)
-        self.assertIn("ai-red-team-roe", html)
+        self.assertIn("rhetra", html)
 
     def test_index_loads_no_external_resources(self):
         html = read_text(INDEX)

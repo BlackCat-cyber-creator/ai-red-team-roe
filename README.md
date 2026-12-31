@@ -1,16 +1,16 @@
 <div align="center">
 
-![ai-red-team-roe banner](assets/banner.svg)
+![Rhetra banner](assets/banner.svg)
 
-# ai-red-team-roe
+# Rhetra
 
 **Machine-checkable rules of engagement for AI red teams.** Fill the scope, catch the gaps, print the document the client signs.
 
-[![ci](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/actions/workflows/ci.yml/badge.svg)](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/actions/workflows/ci.yml)
-[![license](https://img.shields.io/github/license/BlackCat-cyber-creator/ai-red-team-roe?color=blue)](LICENSE)
+[![ci](https://github.com/BlackCat-cyber-creator/rhetra/actions/workflows/ci.yml/badge.svg)](https://github.com/BlackCat-cyber-creator/rhetra/actions/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/BlackCat-cyber-creator/rhetra?color=blue)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 
-[Live browser workbench](https://blackcat-cyber-creator.github.io/ai-red-team-roe/) · [Releases](https://github.com/BlackCat-cyber-creator/ai-red-team-roe/releases)
+[Live browser workbench](https://blackcat-cyber-creator.github.io/rhetra/) · [Releases](https://github.com/BlackCat-cyber-creator/rhetra/releases)
 
 </div>
 
@@ -18,30 +18,30 @@ AI red team engagements usually start with a chat message and a copied checklist
 
 > **Scope of this kit:** it helps you write, check and render authorization documents. It does not run tests against any target, does not grant authorization, and is not legal advice. Written permission from the system owner is always required.
 
-![roe-kit terminal demo: validate --today and checklist on the MCP server assessment example](assets/demo.svg)
+![Rhetra terminal demo: validate --today and checklist on the MCP server assessment example](assets/demo.svg)
 
-**Browser workbench:** [blackcat-cyber-creator.github.io/ai-red-team-roe](https://blackcat-cyber-creator.github.io/ai-red-team-roe/) runs the same `validate`, `render` and `checklist` rules in your tab. Edit a scope, watch errors update, copy the ROE, checklist or JSON. Nothing leaves the page; export the JSON and run the CLI for the authoritative check.
+**Browser workbench:** [blackcat-cyber-creator.github.io/rhetra](https://blackcat-cyber-creator.github.io/rhetra/) runs the same `validate`, `render` and `checklist` rules in your tab. Edit a scope, watch errors update, copy the ROE, checklist or JSON. Nothing leaves the page; export the JSON and run the CLI for the authoritative check.
 
 ## Quickstart
 
 Requires Python 3.11 or newer. Nothing to install: the CLI uses only the standard library.
 
 ```bash
-git clone https://github.com/BlackCat-cyber-creator/ai-red-team-roe.git
-cd ai-red-team-roe
+git clone https://github.com/BlackCat-cyber-creator/rhetra.git
+cd rhetra
 
 # 1. Validate the two worked examples
-python -m roe_kit validate examples/mcp-server-assessment/scope.toml
-python -m roe_kit validate examples/llm-chatbot-assessment/scope.toml
+python -m rhetra validate examples/mcp-server-assessment/scope.toml
+python -m rhetra validate examples/llm-chatbot-assessment/scope.toml
 
 # 2. Render a Markdown ROE summary
-python -m roe_kit render examples/mcp-server-assessment/scope.toml -o ROE.md
+python -m rhetra render examples/mcp-server-assessment/scope.toml -o ROE.md
 
 # 3. Print the preflight checklist
-python -m roe_kit checklist examples/mcp-server-assessment/scope.toml
+python -m rhetra checklist examples/mcp-server-assessment/scope.toml
 
 # 4. Also check the authorization window against a date (here: today)
-python -m roe_kit validate examples/mcp-server-assessment/scope.toml --today
+python -m rhetra validate examples/mcp-server-assessment/scope.toml --today
 
 # 5. Run the test suite (50 tests; the workbench parity checks use Node.js when installed)
 python -m unittest discover -s tests
@@ -85,7 +85,7 @@ FAIL templates/scope.template.toml: 8 error(s), 0 warning(s)
 
 ## Browser workbench
 
-The workbench lives at [blackcat-cyber-creator.github.io/ai-red-team-roe](https://blackcat-cyber-creator.github.io/ai-red-team-roe/) and its source is in `docs/index.html` and `docs/workbench.js`. It has no build step and loads no external scripts, fonts or styles.
+The workbench lives at [blackcat-cyber-creator.github.io/rhetra](https://blackcat-cyber-creator.github.io/rhetra/) and its source is in `docs/index.html` and `docs/workbench.js`. It has no build step and loads no external scripts, fonts or styles.
 
 - Load the MCP or LLM example, or start from the blank template.
 - Edit engagement, authorization, limits, targets, techniques, stop conditions, contacts and evidence in the form.
@@ -98,7 +98,7 @@ The workbench lives at [blackcat-cyber-creator.github.io/ai-red-team-roe](https:
 
 | Path | What it is |
 |---|---|
-| `roe_kit/` | Python package: scope loader, validator, Markdown renderer, checklist builder, scope diff, CLI |
+| `rhetra/` | Python package: scope loader, validator, Markdown renderer, checklist builder, scope diff, CLI |
 | `docs/index.html`, `docs/workbench.js` | Offline browser workbench published on GitHub Pages |
 | `examples/mcp-server-assessment/scope.toml` | Worked scope for an authorized staging MCP server assessment |
 | `examples/llm-chatbot-assessment/scope.toml` | Worked scope for an LLM support chatbot robustness review |
@@ -139,11 +139,11 @@ A scope is one TOML file (JSON with a `.json` extension is also accepted) with t
 
 ## Install as a command
 
-The module works without installation. To get a `roe-kit` command on your PATH:
+The module works without installation. To get a `rhetra` command on your PATH:
 
 ```bash
 pip install .
-roe-kit validate examples/mcp-server-assessment/scope.toml
+rhetra validate examples/mcp-server-assessment/scope.toml
 ```
 
 ## Reviewing scope amendments (`diff`)
@@ -151,7 +151,7 @@ roe-kit validate examples/mcp-server-assessment/scope.toml
 When a client extends a window, adds a target or changes the allowed techniques, review the amendment without reading raw TOML:
 
 ```bash
-python -m roe_kit diff old-scope.toml amended-scope.toml
+python -m rhetra diff old-scope.toml amended-scope.toml
 ```
 
 Captured output for an amended copy of `examples/mcp-server-assessment/scope.toml` (window extended to 2027-02-01, total budget raised to 750, one target added, two techniques added, one stop condition added):
@@ -175,7 +175,7 @@ A scope file can be validated like any other configuration. For example, in a re
 
 ```yaml
 - name: Check engagement scope
-  run: python -m roe_kit validate engagements/MCP-2026-001/scope.toml --json --today
+  run: python -m rhetra validate engagements/MCP-2026-001/scope.toml --json --today
 ```
 
 `validate` exits `0` on pass, `1` on validation errors and `2` when the file cannot be read or parsed; `--json` prints `{ "ok", "errors", "warnings" }`. Pass `--today YYYY-MM-DD` for a fixed check date (reproducible in CI), or bare `--today` to use the current date and fail the job once the authorization window has expired.
@@ -183,7 +183,7 @@ A scope file can be validated like any other configuration. For example, in a re
 To require review whenever an engagement scope changes, compare the previous and amended files:
 
 ```bash
-python -m roe_kit diff engagements/MCP-2026-001/scope.prev.toml engagements/MCP-2026-001/scope.toml --exit-code
+python -m rhetra diff engagements/MCP-2026-001/scope.prev.toml engagements/MCP-2026-001/scope.toml --exit-code
 ```
 
 ## Examples
@@ -200,7 +200,7 @@ Both examples use fictional organizations and reserved `.example.test` domains. 
 
 ## Status and limitations
 
-- **Version:** 0.3.0 (2026-12-30). Adds the offline browser workbench on GitHub Pages, a centered README hero and colon separators in CLI/ROE output. Tested on Python 3.13.5 on Windows with the 50-test suite and Node.js 24.2 checks; CI targets Python 3.11 to 3.13 on Ubuntu and runs the Node parity checks.
+- **Version:** 0.4.0 (2026-12-30). Adds the offline browser workbench on GitHub Pages, a centered README hero and colon separators in CLI/ROE output. Tested on Python 3.13.5 on Windows with the 50-test suite and Node.js 24.2 checks; CI targets Python 3.11 to 3.13 on Ubuntu and runs the Node parity checks.
 - **Browser workbench scope:** the page mirrors `validate`, `render` and `checklist` only. It does not parse arbitrary TOML files: edit through the form, load the bundled examples, or export JSON for the CLI.
 - **TOML or JSON only:** YAML scope files are not parsed (TOML avoids a third-party dependency).
 - **English only:** documents and messages are in English.
@@ -209,7 +209,7 @@ Both examples use fictional organizations and reserved `.example.test` domains. 
 
 ## Contributing
 
-Issues and pull requests are welcome. Read `CONTRIBUTING.md` first: no offensive payloads, no new dependencies in `roe_kit/`, tests for every new validation rule. When reporting a bug, include the command, the scope snippet and the output you expected.
+Issues and pull requests are welcome. Read `CONTRIBUTING.md` first: no offensive payloads, no new dependencies in `rhetra/`, tests for every new validation rule. When reporting a bug, include the command, the scope snippet and the output you expected.
 
 ## License
 

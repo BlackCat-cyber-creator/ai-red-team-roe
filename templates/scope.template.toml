@@ -1,5 +1,5 @@
 # Copy to scope.toml and replace every [fill: ...] value before running the validator.
-# Validate with: python -m roe_kit validate scope.toml
+# Validate with: python -m rhetra validate scope.toml
 
 [engagement]
 id = "[fill: e.g. MCP-2026-001]"

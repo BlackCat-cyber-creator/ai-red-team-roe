@@ -8,7 +8,7 @@ format, a validator, a renderer and a checklist, in the Python standard library.
 1. **No offensive content.** This project covers authorization, scope and
    reporting for *authorized* testing. Do not add attack payloads, exploit code
    or instructions for testing systems without written permission.
-2. **No new dependencies** in the core library (`roe_kit/`); Python 3.11+ with
+2. **No new dependencies** in the core library (`rhetra/`); Python 3.11+ with
    the standard library only.
 3. **Tests first.** Run `python -m unittest discover -s tests -v` before and
    after your change; add or update tests for new validation rules.
@@ -25,6 +25,6 @@ the validator. Rules must produce clear error or warning messages.
 
 - Keep each pull request focused on one change.
 - Describe what you ran (`python -m unittest discover -s tests -v`,
-  `python -m roe_kit validate examples/mcp-server-assessment/scope.toml`).
+  `python -m rhetra validate examples/mcp-server-assessment/scope.toml`).
 - By contributing you agree your contribution is licensed under the MIT
   License in `LICENSE`.
